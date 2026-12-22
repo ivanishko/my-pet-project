@@ -74,9 +74,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // ===== УПРАВЛЕНИЕ ПОСТАМИ =====
-    Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
+    // Отдельных страниц create/edit нет — создание и редактирование
+    // идут через модалку на странице списка постов
     Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
-    Route::get('/posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
     Route::put('/posts/{post}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
 

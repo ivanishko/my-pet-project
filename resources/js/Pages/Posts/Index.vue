@@ -20,26 +20,19 @@
                         >
                             Создать запись
                         </button>
-                        <div v-if="isLoading" class="flex flex-col items-center justify-center py-12">
-                            <div class="spinner"></div>
-                            <p class="mt-4 text-gray-500">Загрузка записей...</p>
-                        </div>
-                        <div v-else>
-                            <div v-if="posts.length > 0">
-                                <PostList :posts="posts" @edit="openEditModal" @delete="openDeleteModal" />
-                            </div>
-                            <div v-else class="p-4 text-gray-500">
-                                Постов нет
-                            </div>
-                        </div>
 
+                        <div v-if="posts.length > 0">
+                            <PostList :posts="posts" @edit="openEditModal" @delete="openDeleteModal" />
+                        </div>
+                        <div v-else class="p-4 text-gray-500">
+                            Постов нет
+                        </div>
 
                         <!-- Модальное окно для создания/редактирования -->
                         <PostModal
                                 :show="showPostModal"
                                 :post="currentPost"
-                                :is-edit="isEditMode"
-                                @save="handleSave"
+                                @saved="closePostModal"
                                 @close="closePostModal"
                         />
 
@@ -62,57 +55,39 @@
     import PostList from '@/Components/PostList.vue';
     import PostModal from '@/Components/PostModal.vue';
     import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-    import { ref, onMounted } from 'vue';
+    import { ref, computed } from 'vue';
     import { Head, router } from '@inertiajs/vue3';
-    import axios from 'axios';
     import GuestLayout from '@/Layouts/GuestLayout.vue';
 
-    // Данные постов
-    const posts = ref([]);
-    const isLoading = ref(true);
-    const error = ref(null);
+    // Посты приходят вместе со страницей (PostController::index) —
+    // отдельная загрузка через router.get на mount больше не нужна.
+    // computed следит за пропом: после сохранения/удаления сервер делает
+    // Redirect::back(), Inertia перерисовывает страницу, и список
+    // обновляется сам — вручную ничего перечитывать не нужно.
+    const props = defineProps({
+        posts: {
+            type: Array,
+            default: () => [],
+        },
+    });
+
+    const posts = computed(() => props.posts ?? []);
 
     // Состояние модальных окон
     const showPostModal = ref(false);
     const showDeleteConfirmation = ref(false);
 
-    // Текущий пост для редактирования/удаления
+    // Текущий пост: null — создание, объект — редактирование
     const currentPost = ref(null);
-    const isEditMode = ref(false);
     const postToDeleteId = ref(null);
 
-    // Загрузка постов
-    onMounted(() => {
-        fetchPosts();
-    });
-
-    const fetchPosts = () => {
-        isLoading.value = true;
-        router.get('/posts', {}, {
-            preserveState: true,
-            onSuccess: (page) => {
-                posts.value = page.props.posts || [];
-                isLoading.value = false;
-            },
-            onError: (errors) => {
-                console.error('Ошибка при загрузке постов:', errors);
-                error.value = 'Не удалось загрузить записи';
-                isLoading.value = false;
-                posts.value = [];
-            }
-        });
-    };
-
-    // Управление модальными окнами
     const openCreateModal = () => {
-        currentPost.value = { title: '', content: '' };
-        isEditMode.value = false;
+        currentPost.value = null;
         showPostModal.value = true;
     };
 
     const openEditModal = (post) => {
         currentPost.value = { ...post };
-        isEditMode.value = true;
         showPostModal.value = true;
     };
 
@@ -123,64 +98,21 @@
 
     const closePostModal = () => {
         showPostModal.value = false;
+        currentPost.value = null;
     };
 
     const closeDeleteConfirmation = () => {
         showDeleteConfirmation.value = false;
+        postToDeleteId.value = null;
     };
 
-    // Обработка сохранения
-    const handleSave = async (postData) => {
-        try {
-            const url = isEditMode.value
-                ? `/posts/${currentPost.value.id}`
-                : '/posts';
-
-            const method = isEditMode.value ? 'put' : 'post';
-
-            const response = await axios[method](url, postData);
-
-            if (response.status === 201 || response.status === 200) {
-                fetchPosts();
-                closePostModal();
-            }
-        } catch (error) {
-            console.error('Error saving post:', error);
-
-            // Показываем более подробную ошибку
-            if (error.response) {
-                console.error('Response data:', error.response.data);
-                alert(`Error: ${error.response.data.message || 'Unknown error'}`);
-            } else {
-                alert('Network error or server is not responding');
-            }
-        }
-    };
-
-    // Подтверждение удаления
-    const confirmDelete = async () => {
-        try {
-            await axios.delete(`/posts/${postToDeleteId.value}`);
-            fetchPosts();
-            closeDeleteConfirmation();
-        } catch (error) {
-            console.error('Error deleting post:', error);
-        }
+    // Удаление через Inertia: сервер возвращает Redirect::back(),
+    // список обновляется сам, ничего локально перечитывать не нужно
+    const confirmDelete = () => {
+        router.delete(`/posts/${postToDeleteId.value}`, {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => closeDeleteConfirmation(),
+        });
     };
 </script>
-<style scoped>
-    /* Стили для спиннера */
-    .spinner {
-        width: 50px;
-        height: 50px;
-        border: 4px solid #e2e8f0;
-        border-top: 4px solid #3b82f6;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-</style>
