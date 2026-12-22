@@ -45,8 +45,11 @@
         return parseLocal(dateString).toLocaleDateString('ru-RU', { weekday: 'short' });
     };
 
-    // День месяца для мобильного («22»)
-    const dayNumber = (dateString) => parseLocal(dateString).getDate();
+    // Дата для мобильного: день и номер месяца («22.12»)
+    const mobileDateLabel = (dateString) => {
+        const d = parseLocal(dateString);
+        return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
 
     // Нижняя строка для десктопа («22 дек.»)
     const bottomLabel = (dateString) => parseLocal(dateString)
@@ -94,7 +97,7 @@
                         {{ bottomLabel(date) }}
                     </span>
                     <span class="sm:hidden text-xs leading-4" :class="date === selectedDate ? 'text-blue-100' : 'text-gray-500'">
-                        {{ dayNumber(date) }}
+                        {{ mobileDateLabel(date) }}
                     </span>
                 </Link>
             </div>
