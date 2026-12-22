@@ -1,16 +1,12 @@
 <template>
     <GuestLayout>
-        <div class="relative sm:flex sm:justify-center sm:items-center min-h-screen bg-gray-100">
-            <div class="max-w-7xl mx-auto py-2 px-4 sm:px-6 lg:px-8">
-                <!-- Заголовок -->
-                <div class="text-center mb-8">
-                    <h1 class="text-3xl font-bold text-gray-900">Добро пожаловать</h1>
-                </div>
-
+        <!-- Центральный блок на всю высоту экрана (минус верхнее и нижнее меню) -->
+        <div class="min-h-[calc(100vh-7.5rem)] sm:min-h-[calc(100vh-4rem)] flex flex-col">
+            <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex-1 flex flex-col">
                 <!-- Матчи на сегодня -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-8">
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg flex-1 flex flex-col">
                     <div class="p-6 bg-white border-b border-gray-200">
-                        <div class="flex justify-between items-center mb-4">
+                        <div class="flex justify-between items-center">
                             <h2 class="text-xl font-semibold text-gray-900">
                                 Матчи на сегодня
                             </h2>
@@ -18,7 +14,10 @@
                                 {{ today }}
                             </span>
                         </div>
+                    </div>
 
+                    <!-- Список матчей — выравнивание по верху -->
+                    <div class="p-6 flex-1">
                         <div v-if="gamesByTournament.length > 0">
                             <div
                                 v-for="group in gamesByTournament"
@@ -82,9 +81,8 @@
                     </div>
                 </div>
 
-
                 <!-- Кнопки авторизации -->
-                <div v-if="canLogin && !$page.props.auth.user" class="mt-8 text-center">
+                <div v-if="canLogin && !$page.props.auth.user" class="mt-4 text-center">
                     <Link
                         :href="route('login')"
                         class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition mr-4"
