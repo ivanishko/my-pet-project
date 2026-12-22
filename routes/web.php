@@ -11,13 +11,9 @@ use App\Http\Controllers\SeasonTeamController;
 use App\Http\Controllers\RoundController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\ScheduleController;
-use Illuminate\Foundation\Application;
-use Illuminate\Support\Facades\Route;
-use App\Models\Post;
-use Inertia\Inertia;
-use App\Models\Game;
-use Carbon\Carbon;
 use App\Http\Controllers\HomeController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 
 /*
@@ -28,39 +24,9 @@ use App\Http\Controllers\HomeController;
 
 
 // Главная страница
-Route::get('/', function () {
-    $today = Carbon::today();
-
-    // Получаем сегодняшние матчи с загрузкой связанных данных
-    $todayGames = Game::with([
-        'homeTeam',
-        'awayTeam',
-        'round.stage.season.tournament'
-    ])
-    ->whereDate('start_time', $today)
-    ->orderBy('start_time')
-    ->get();
-
-    // Для отладки - проверим, что приходит
-    \Log::info('Today games count: ' . $todayGames->count());
-
-    return Inertia::render('Welcome', [
-        'todayGames' => $todayGames,
-        'hasGames' => $todayGames->count() > 0,
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-})->name('home');
-
-
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // ============ ПУБЛИЧНЫЕ МАРШРУТЫ (доступны всем) ============
-
-
-// Заменяем существующий маршрут
-// Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // ===== ПОСТЫ (публичный просмотр) =====
 Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
@@ -165,30 +131,6 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
-
-Route::get('/test-create', function () {
-    return 'Test route works!';
-});
-
-Route::get('/debug-games', function () {
-    $today = Carbon::today();
-
-    $games = Game::with(['homeTeam', 'awayTeam'])
-        ->whereDate('start_time', $today)
-        ->get();
-
-    return response()->json([
-        'count' => $games->count(),
-        'games' => $games->map(function($game) {
-            return [
-                'id' => $game->id,
-                'home' => $game->homeTeam->name ?? 'null',
-                'away' => $game->awayTeam->name ?? 'null',
-                'start_time' => $game->start_time ? $game->start_time->format('Y-m-d H:i') : 'null',
-            ];
-        })
-    ]);
-});
 
 // ============ АУТЕНТИФИКАЦИЯ ============
 require __DIR__.'/auth.php';

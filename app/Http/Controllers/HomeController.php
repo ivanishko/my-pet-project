@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Game;
-use App\Models\Post;
 use Carbon\Carbon;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class HomeController extends Controller
@@ -20,23 +19,25 @@ class HomeController extends Controller
             'awayTeam',
             'round.stage.season.tournament'
         ])
-        ->whereDate('start_time', $today)
-        ->orderBy('start_time')
-        ->get();
-
-        // Группируем по времени для удобства
-        $gamesByTime = $todayGames->groupBy(function($game) {
-            return $game->start_time ? $game->start_time->format('H:i') : 'Время не указано';
-        });
+            ->whereDate('start_time', $today)
+            ->orderBy('start_time')
+            ->get()
+            ->map(fn (Game $game) => [
+                ...$game->toArray(),
+                // Laravel сериализует start_time в UTC (16:01Z), поэтому
+                // время для показа форматируем на сервере в таймзоне
+                // приложения (Europe/Moscow)
+                'time' => $game->start_time?->format('H:i'),
+            ]);
 
         return Inertia::render('Welcome', [
             'todayGames' => $todayGames,
-            'gamesByTime' => $gamesByTime,
-            'hasGames' => $todayGames->count() > 0,
+            // Дата для заголовка формируется из того же $today,
+            // по которому отфильтрованы матчи — заголовок и список
+            // всегда согласованы
+            'today' => Str::ucfirst($today->locale('ru')->isoFormat('dddd, D MMMM YYYY')),
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
-            'laravelVersion' => Application::VERSION,
-            'phpVersion' => PHP_VERSION,
         ]);
     }
 }

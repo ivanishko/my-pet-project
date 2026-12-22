@@ -3,7 +3,7 @@
         <div class="relative sm:flex sm:justify-center sm:items-center min-h-screen bg-gray-100">
             <div class="max-w-7xl mx-auto py-2 px-4 sm:px-6 lg:px-8">
                 <!-- Заголовок -->
-                <div class="text-center m2-8">
+                <div class="text-center mb-8">
                     <h1 class="text-3xl font-bold text-gray-900">Добро пожаловать</h1>
                 </div>
 
@@ -15,11 +15,11 @@
                                 Матчи на сегодня
                             </h2>
                             <span class="text-sm text-gray-500">
-                                {{ todayDate }}
+                                {{ today }}
                             </span>
                         </div>
 
-                        <div v-if="hasGames && todayGames.length > 0">
+                        <div v-if="todayGames.length > 0">
                             <div
                                 v-for="game in todayGames"
                                 :key="game.id"
@@ -27,9 +27,9 @@
                             >
                                 <div class="flex justify-between items-center">
                                     <div class="flex items-center space-x-4">
-                                        <!-- Время -->
+                                        <!-- Время (отформатировано на сервере в таймзоне приложения) -->
                                         <div class="text-sm font-medium text-gray-600 min-w-[80px]">
-                                            {{ formatTime(game.start_time) }}
+                                            {{ game.time || '--:--' }}
                                         </div>
 
                                         <!-- Команды -->
@@ -50,8 +50,8 @@
                                         <div v-if="game.home_score !== null && game.away_score !== null" class="font-bold text-lg">
                                             {{ game.home_score }} - {{ game.away_score }}
                                         </div>
-                                        <span v-else class="text-sm text-gray-400">
-                                            Не сыграна
+                                        <span v-else class="text-sm" :class="statusClass(game)">
+                                            {{ statusLabel(game) }}
                                         </span>
                                         <span
                                             v-if="game.round?.stage?.season?.tournament"
@@ -98,30 +98,38 @@
     import { Link } from '@inertiajs/vue3';
 
     defineProps({
-        posts: Array,
-        todayGames: Array,
-        hasGames: Boolean,
+        todayGames: {
+            type: Array,
+            default: () => [],
+        },
+        today: {
+            type: String,
+            default: '',
+        },
         canLogin: Boolean,
         canRegister: Boolean,
-        laravelVersion: String,
-        phpVersion: String,
     });
 
-    // Текущая дата
-    const todayDate = new Date().toLocaleDateString('ru-RU', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    });
+    // Статусы матчей (совпадают с Game::getStatuses() на бэкенде)
+    const statusLabels = {
+        scheduled: 'Не сыграна',
+        in_progress: 'В процессе',
+        completed: 'Завершена',
+        postponed: 'Перенесена',
+        cancelled: 'Отменена',
+    };
 
-    // Форматирование времени
-    const formatTime = (dateString) => {
-        if (!dateString) return '--:--';
-        const date = new Date(dateString);
-        return date.toLocaleTimeString('ru-RU', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+    const statusLabel = (game) => statusLabels[game.status] ?? 'Не сыграна';
+
+    const statusClass = (game) => {
+        const classes = {
+            scheduled: 'text-gray-400',
+            in_progress: 'text-green-600 font-medium',
+            completed: 'text-gray-400',
+            postponed: 'text-amber-600 font-medium',
+            cancelled: 'text-red-600 font-medium',
+        };
+
+        return classes[game.status] ?? 'text-gray-400';
     };
 </script>

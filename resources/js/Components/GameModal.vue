@@ -190,12 +190,24 @@
         return props.teams || [];
     });
 
+    // Сервер отдаёт start_time в UTC (ISO 8601 c "Z").
+    // Для <input type="datetime-local"> нужно локальное время браузера —
+    // toISOString() давал бы UTC и сдвиг на -3 часа
+    const toLocalInputValue = (dateString) => {
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return '';
+
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+            + `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    };
+
     watch(() => props.show, (newShow) => {
         if (newShow && props.game) {
             form.value = {
                 home_team_id: props.game.home_team_id || '',
                 away_team_id: props.game.away_team_id || '',
-                start_time: props.game.start_time ? new Date(props.game.start_time).toISOString().slice(0, 16) : '',
+                start_time: props.game.start_time ? toLocalInputValue(props.game.start_time) : '',
                 venue: props.game.venue || '',
                 home_score: props.game.home_score,
                 away_score: props.game.away_score,
