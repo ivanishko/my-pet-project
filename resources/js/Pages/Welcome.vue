@@ -1,18 +1,18 @@
 <template>
     <GuestLayout>
-        <!-- Центральный блок на всю высоту экрана (минус верхнее и нижнее меню) -->
-        <div class="min-h-[calc(100vh-7.5rem)] sm:min-h-[calc(100vh-4rem)] flex flex-col">
+        <!-- Центральный блок на всю высоту экрана (минус меню и календарь) -->
+        <div class="min-h-[calc(100vh-10.5rem)] sm:min-h-[calc(100vh-7rem)] flex flex-col">
+            <!-- Календарь дат с матчами -->
+            <MatchCalendar :match-dates="matchDates" :selected-date="selectedDate" />
+
             <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex-1 flex flex-col">
-                <!-- Матчи на сегодня -->
+                <!-- Матчи выбранной даты -->
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg flex-1 flex flex-col">
                     <div class="p-6 bg-white border-b border-gray-200">
                         <div class="flex justify-between items-center">
                             <h2 class="text-xl font-semibold text-gray-900">
-                                Матчи на сегодня
+                                {{ isToday ? 'Матчи на сегодня' : `Матчи на ${selectedDateLabel}` }}
                             </h2>
-                            <span class="text-sm text-gray-500">
-                                {{ today }}
-                            </span>
                         </div>
                     </div>
 
@@ -75,7 +75,9 @@
                         </div>
 
                         <div v-else class="text-center py-8">
-                            <p class="text-gray-500">На сегодня матчей нет</p>
+                            <p class="text-gray-500">
+                                {{ isToday ? 'На сегодня матчей нет' : 'На эту дату матчей нет' }}
+                            </p>
                             <p class="text-sm text-gray-400 mt-1">Приятного отдыха!</p>
                         </div>
                     </div>
@@ -104,6 +106,7 @@
 
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
+    import MatchCalendar from '@/Components/MatchCalendar.vue';
     import { Link } from '@inertiajs/vue3';
 
     defineProps({
@@ -111,7 +114,23 @@
             type: Array,
             default: () => [],
         },
+        matchDates: {
+            type: Array,
+            default: () => [],
+        },
+        selectedDate: {
+            type: String,
+            default: '',
+        },
+        isToday: {
+            type: Boolean,
+            default: true,
+        },
         today: {
+            type: String,
+            default: '',
+        },
+        selectedDateLabel: {
             type: String,
             default: '',
         },
