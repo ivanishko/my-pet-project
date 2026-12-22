@@ -1,38 +1,38 @@
 <template>
-    <Modal :show="modelValue" @close="$emit('close')">
+    <Modal :show="show" @close="$emit('close')">
         <div class="p-6">
             <h2 class="text-lg font-medium text-gray-900">
-                {{ isEdit ? 'Edit Post' : 'Create Post' }}
+                {{ isEdit ? 'Редактирование записи' : 'Новая запись' }}
             </h2>
 
             <div class="mt-4">
-                <InputLabel for="title" value="Title" />
+                <InputLabel for="title" value="Заголовок" />
                 <TextInput
                         id="title"
                         v-model="form.title"
                         type="text"
                         class="mt-1 block w-full"
                 />
-                <InputError :message="errors.title" class="mt-2" />
+                <InputError :message="form.errors.title" class="mt-2" />
             </div>
 
             <div class="mt-4">
-                <InputLabel for="content" value="Content" />
+                <InputLabel for="content" value="Содержание" />
                 <textarea
                         id="content"
                         v-model="form.content"
                         class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
                         rows="4"
                 ></textarea>
-                <InputError :message="errors.content" class="mt-2" />
+                <InputError :message="form.errors.content" class="mt-2" />
             </div>
 
             <div class="mt-6 flex justify-end">
                 <SecondaryButton @click="$emit('close')">
-                    Cancel
+                    Отмена
                 </SecondaryButton>
-                <PrimaryButton class="ml-3" @click="submit">
-                    Save
+                <PrimaryButton class="ml-3" :disabled="form.processing" @click="submit">
+                    {{ form.processing ? 'Сохранение...' : 'Сохранить' }}
                 </PrimaryButton>
             </div>
         </div>
@@ -46,53 +46,71 @@
     import InputError from '@/Components/InputError.vue';
     import SecondaryButton from '@/Components/SecondaryButton.vue';
     import PrimaryButton from '@/Components/PrimaryButton.vue';
-    import { reactive, watch } from 'vue';
+    import { computed, watch } from 'vue';
+    import { useForm } from '@inertiajs/vue3';
 
+    // Контракт пропсов:
+    //   show — видимость модалки (передаётся напрямую в <Modal>)
+    //   post — null для создания, объект поста для редактирования
     const props = defineProps({
-        modelValue: Boolean,
-        post: Object,
-        isEdit: Boolean
+        show: {
+            type: Boolean,
+            default: false,
+        },
+        post: {
+            type: Object,
+            default: null,
+        },
     });
 
-    const emit = defineEmits(['update:modelValue', 'save', 'close']);
+    const emit = defineEmits(['close', 'saved']);
 
-    const form = reactive({
-        title: '',
-        content: ''
+    const isEdit = computed(() => !!props.post?.id);
+
+    const form = useForm({
+        title: props.post?.title ?? '',
+        content: props.post?.content ?? '',
     });
 
-    const errors = reactive({
-        title: '',
-        content: ''
-    });
-
-    watch(() => props.post, (newPost) => {
-        if (newPost) {
-            form.title = newPost.title;
-            form.content = newPost.content;
+    // При каждом открытии синхронизируем поля с целевым постом —
+    // иначе после предыдущего редактирования в полях останется старый текст
+    watch(
+        () => props.show,
+        (open) => {
+            if (open) {
+                form.title = props.post?.title ?? '';
+                form.content = props.post?.content ?? '';
+                form.clearErrors();
+            }
         }
-    }, { immediate: true });
+    );
 
     const submit = () => {
-        // Simple validation
-        let isValid = true;
-
+        // Лёгкая клиентская проверка, чтобы не гонять пустую форму на сервер
         if (!form.title.trim()) {
-            errors.title = 'Title is required';
-            isValid = false;
-        } else {
-            errors.title = '';
+            form.setError('title', 'Заголовок обязателен');
         }
 
         if (!form.content.trim()) {
-            errors.content = 'Content is required';
-            isValid = false;
-        } else {
-            errors.content = '';
+            form.setError('content', 'Содержание обязательно');
         }
 
-        if (isValid) {
-            emit('save', { ...form });
+        if (form.hasErrors) {
+            return;
+        }
+
+        if (isEdit.value) {
+            form.put(`/posts/${props.post.id}`, {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => emit('saved'),
+            });
+        } else {
+            form.post('/posts', {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => emit('saved'),
+            });
         }
     };
 </script>

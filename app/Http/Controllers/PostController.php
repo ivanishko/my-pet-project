@@ -6,6 +6,7 @@ use App\Models\Post;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
 
 class PostController extends Controller
 {
@@ -33,12 +34,14 @@ class PostController extends Controller
         ]);
 
         // Создаем пост через отношение
-        $post = $request->user()->posts()->create([
+        $request->user()->posts()->create([
             'title' => $request->title,
             'content' => $request->content
         ]);
 
-        return response()->json($post, 201);
+        // Стандартный для Inertia ответ: редирект назад,
+        // страница перерендерится со свежим списком постов
+        return Redirect::back();
     }
 
     public function update(Request $request, Post $post)
@@ -53,9 +56,10 @@ class PostController extends Controller
             'content' => 'required|string',
         ]);
 
-        $post->update($request->all());
+        // only() вместо all() — защищает от подмены user_id в запросе
+        $post->update($request->only('title', 'content'));
 
-        return response()->json($post);
+        return Redirect::back();
     }
 
     public function destroy(Post $post)
@@ -67,6 +71,6 @@ class PostController extends Controller
 
         $post->delete();
 
-        return response()->json(null, 204);
+        return Redirect::back();
     }
 }
