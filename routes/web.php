@@ -34,6 +34,7 @@ Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show')
 
 // ===== ИГРЫ (публичный просмотр) =====
 Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
+Route::get('/live', [GameController::class, 'live'])->name('live');
 
 // ===== ФЕДЕРАЦИИ (публичный просмотр) =====
 Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');

@@ -28,6 +28,26 @@ class GameController extends Controller
     }
 
     /**
+     * Текущие (идущие прямо сейчас) матчи для раздела Live
+     */
+    public function live()
+    {
+        $liveGames = Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
+            ->where('status', 'in_progress')
+            ->orderByDesc('start_time')
+            ->get()
+            ->map(fn (Game $game) => [
+                ...$game->toArray(),
+                // Время форматируем на сервере в таймзоне приложения
+                'time' => $game->start_time?->format('H:i'),
+            ]);
+
+        return Inertia::render('Games/Live', [
+            'liveGames' => $liveGames,
+        ]);
+    }
+
+    /**
      * Обновление игры (счет, время, статус)
      */
     public function update(Request $request, Game $game)
