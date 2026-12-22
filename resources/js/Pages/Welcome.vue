@@ -1,46 +1,76 @@
 <template>
     <GuestLayout>
-        <template #header>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Добро пожаловать
-            </h2>
-        </template>
-        <div class="relative min-h-screen bg-gray-100">
-            <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+        <div class="relative sm:flex sm:justify-center sm:items-center min-h-screen bg-gray-100">
+            <div class="max-w-7xl mx-auto py-2 px-4 sm:px-6 lg:px-8">
                 <!-- Заголовок -->
                 <div class="text-center mb-8">
-                    <h1 class="text-3xl font-bold text-gray-900">Последние публикации</h1>
-                    <p class="mt-2 text-gray-600">
-                        Laravel v{{ laravelVersion }} (PHP v{{ phpVersion }})
-                    </p>
+                    <h1 class="text-3xl font-bold text-gray-900">Добро пожаловать</h1>
                 </div>
 
-                <!-- Список постов -->
-                <div v-if="posts.length > 0" class="grid gap-6">
-                    <div
-                        v-for="post in posts"
-                        :key="post.id"
-                        class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6"
-                    >
-                        <Link :href="route('posts.show', post.id)" class="block">
-                            <h3 class="text-xl font-semibold mb-2">{{ post.title }}</h3>
-                        </Link>
-                        <p class="text-gray-600">{{ post.content.substring(0, 150) }}{{ post.content.length > 150 ?
-                            '...' : '' }}</p>
-                        <div class="mt-4 flex items-center justify-between">
-                <span class="text-sm text-gray-500">
-                  Автор: {{ post.user.name }}
-                </span>
+                <!-- Матчи на сегодня -->
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-8">
+                    <div class="p-6 bg-white border-b border-gray-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-gray-900">
+                                Матчи на сегодня
+                            </h2>
                             <span class="text-sm text-gray-500">
-                  {{ new Date(post.created_at).toLocaleDateString() }}
-                </span>
+                                {{ today }}
+                            </span>
+                        </div>
+
+                        <div v-if="todayGames.length > 0">
+                            <div
+                                v-for="game in todayGames"
+                                :key="game.id"
+                                class="border-b border-gray-100 last:border-0 py-3 hover:bg-gray-50 transition"
+                            >
+                                <div class="flex justify-between items-center">
+                                    <div class="flex items-center space-x-4">
+                                        <!-- Время (отформатировано на сервере в таймзоне приложения) -->
+                                        <div class="text-sm font-medium text-gray-600 min-w-[80px]">
+                                            {{ game.time || '--:--' }}
+                                        </div>
+
+                                        <!-- Команды -->
+                                        <div class="flex items-center space-x-3">
+                                            <span class="font-medium">{{ game.home_team?.name || '?' }}</span>
+                                            <span class="text-gray-400 text-sm">vs</span>
+                                            <span class="font-medium">{{ game.away_team?.name || '?' }}</span>
+                                        </div>
+
+                                        <!-- Место -->
+                                        <span v-if="game.venue" class="text-sm text-gray-400">
+                                            {{ game.venue }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Счет или статус -->
+                                    <div class="flex items-center space-x-3">
+                                        <div v-if="game.home_score !== null && game.away_score !== null" class="font-bold text-lg">
+                                            {{ game.home_score }} - {{ game.away_score }}
+                                        </div>
+                                        <span v-else class="text-sm" :class="statusClass(game)">
+                                            {{ statusLabel(game) }}
+                                        </span>
+                                        <span
+                                            v-if="game.round?.stage?.season?.tournament"
+                                            class="text-xs text-gray-400"
+                                        >
+                                            {{ game.round.stage.season.tournament.name }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else class="text-center py-8">
+                            <p class="text-gray-500">На сегодня матчей нет</p>
+                            <p class="text-sm text-gray-400 mt-1">Приятного отдыха!</p>
                         </div>
                     </div>
                 </div>
 
-                <div v-else class="text-center py-12">
-                    <p class="text-gray-500 text-lg">Пока нет публикаций</p>
-                </div>
 
                 <!-- Кнопки авторизации -->
                 <div v-if="canLogin && !$page.props.auth.user" class="mt-8 text-center">
@@ -65,16 +95,41 @@
 
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
-    import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-
-    import {Link} from '@inertiajs/vue3';
-    import {Head} from '@inertiajs/vue3';
+    import { Link } from '@inertiajs/vue3';
 
     defineProps({
-        posts: Array,
+        todayGames: {
+            type: Array,
+            default: () => [],
+        },
+        today: {
+            type: String,
+            default: '',
+        },
         canLogin: Boolean,
         canRegister: Boolean,
-        laravelVersion: String,
-        phpVersion: String,
     });
+
+    // Статусы матчей (совпадают с Game::getStatuses() на бэкенде)
+    const statusLabels = {
+        scheduled: 'Не сыграна',
+        in_progress: 'В процессе',
+        completed: 'Завершена',
+        postponed: 'Перенесена',
+        cancelled: 'Отменена',
+    };
+
+    const statusLabel = (game) => statusLabels[game.status] ?? 'Не сыграна';
+
+    const statusClass = (game) => {
+        const classes = {
+            scheduled: 'text-gray-400',
+            in_progress: 'text-green-600 font-medium',
+            completed: 'text-gray-400',
+            postponed: 'text-amber-600 font-medium',
+            cancelled: 'text-red-600 font-medium',
+        };
+
+        return classes[game.status] ?? 'text-gray-400';
+    };
 </script>

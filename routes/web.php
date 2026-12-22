@@ -11,10 +11,10 @@ use App\Http\Controllers\SeasonTeamController;
 use App\Http\Controllers\RoundController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\ScheduleController;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
-use App\Models\Post;
 use Inertia\Inertia;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -22,21 +22,11 @@ use Inertia\Inertia;
 |--------------------------------------------------------------------------
 */
 
-// ============ ПУБЛИЧНЫЕ МАРШРУТЫ (доступны всем) ============
 
 // Главная страница
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'posts' => Post::with('user')
-            ->latest()
-            ->take(10)
-            ->get(),
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-})->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// ============ ПУБЛИЧНЫЕ МАРШРУТЫ (доступны всем) ============
 
 // ===== ПОСТЫ (публичный просмотр) =====
 Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
@@ -141,10 +131,6 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
-
-Route::get('/test-create', function () {
-    return 'Test route works!';
-});
 
 // ============ АУТЕНТИФИКАЦИЯ ============
 require __DIR__.'/auth.php';
