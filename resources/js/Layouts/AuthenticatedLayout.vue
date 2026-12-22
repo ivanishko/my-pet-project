@@ -1,5 +1,6 @@
 <script setup>
     import MainNav from '@/Components/MainNav.vue';
+    import MobileBottomNav from '@/Components/MobileBottomNav.vue';
     import { Head } from '@inertiajs/vue3';
 
     defineProps({
@@ -13,7 +14,7 @@
 <template>
     <Head :title="title" />
     <div>
-        <div class="min-h-screen bg-gray-100">
+        <div class="min-h-screen bg-gray-100 flex flex-col">
             <!-- Единое меню для всех страниц -->
             <MainNav />
 
@@ -25,9 +26,12 @@
             </header>
 
             <!-- Page Content -->
-            <main>
+            <main class="flex-1">
                 <slot />
             </main>
+
+            <!-- Нижнее меню для мобильных -->
+            <MobileBottomNav />
         </div>
     </div>
 </template>

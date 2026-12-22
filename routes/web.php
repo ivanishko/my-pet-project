@@ -33,8 +33,10 @@ Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
 
 // ===== ИГРЫ (публичный просмотр) =====
+Route::get('/games', [GameController::class, 'index'])->name('games.index');
 Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
 Route::get('/live', [GameController::class, 'live'])->name('live');
+Route::get('/favorites', [GameController::class, 'favorites'])->name('favorites');
 
 // ===== ФЕДЕРАЦИИ (публичный просмотр) =====
 Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');

@@ -28,6 +28,34 @@ class GameController extends Controller
     }
 
     /**
+     * Все игры (публичный список)
+     */
+    public function index()
+    {
+        $games = Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
+            ->orderByDesc('start_time')
+            ->get()
+            ->map(fn (Game $game) => [
+                ...$game->toArray(),
+                // Время и дату форматируем на сервере в таймзоне приложения
+                'time' => $game->start_time?->format('H:i'),
+                'date' => $game->start_time?->locale('ru')->isoFormat('D MMMM YYYY'),
+            ]);
+
+        return Inertia::render('Games/Index', [
+            'games' => $games,
+        ]);
+    }
+
+    /**
+     * Избранное — заглушка, появится позже
+     */
+    public function favorites()
+    {
+        return Inertia::render('Games/Favorites');
+    }
+
+    /**
      * Текущие (идущие прямо сейчас) матчи для раздела Live
      */
     public function live()
