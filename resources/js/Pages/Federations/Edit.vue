@@ -134,17 +134,51 @@
                                 </button>
                             </div>
                         </form>
+
+                        <!-- Удаление федерации -->
+                        <div class="mt-8 pt-6 border-t border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-sm font-medium text-gray-900">
+                                        Удаление федерации
+                                    </h3>
+                                    <p class="text-sm text-gray-500">
+                                        Федерацию, у которой есть турниры, удалить нельзя
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="showDeleteConfirmation = true"
+                                    class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+                                >
+                                    Удалить федерацию
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- Модальное окно подтверждения удаления федерации -->
+        <ConfirmationModal
+            :show="showDeleteConfirmation"
+            @confirmed="deleteFederation"
+            @close="showDeleteConfirmation = false"
+        >
+            <template #title>
+                Удаление федерации
+            </template>
+            <p>Вы действительно хотите удалить федерацию <strong>"{{ federation.name }}"</strong>?</p>
+            <p class="text-red-500 text-sm mt-2">Это действие нельзя отменить.</p>
+        </ConfirmationModal>
     </GuestLayout>
 </template>
 
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
-    import { Link } from '@inertiajs/vue3';
-    import { useForm } from '@inertiajs/vue3';
+    import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+    import { Link, router, useForm } from '@inertiajs/vue3';
     import { ref } from 'vue';
 
     const props = defineProps({
@@ -166,6 +200,17 @@
     });
 
     const errors = ref({});
+
+    // Удаление федерации
+    const showDeleteConfirmation = ref(false);
+
+    const deleteFederation = () => {
+        router.delete(route('federations.destroy', props.federation.id), {
+            onSuccess: () => {
+                showDeleteConfirmation.value = false;
+            },
+        });
+    };
 
     const handleFileUpload = (event) => {
         const file = event.target.files[0];

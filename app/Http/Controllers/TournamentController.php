@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Tournament;
 use App\Models\Federation;
+use App\Models\Round;
+use App\Models\Game;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -12,20 +14,22 @@ class TournamentController extends Controller
     /**
      * Список всех турниров (публичный)
      */
-     public function index()
-        {
-            $tournaments = Tournament::with('federation')
-                ->latest()
-                ->get();
+    public function index()
+    {
+        // Сортировка по месту проведения, турниры без места — в конец
+        $tournaments = Tournament::with('federation')
+            ->orderByRaw('location IS NULL')
+            ->orderBy('location')
+            ->get();
 
-            $federations = Federation::orderBy('name')->get();
+        $federations = Federation::orderBy('name')->get();
 
-            return Inertia::render('Tournaments/Index', [
-                'tournaments' => $tournaments,
-                'federations' => $federations, // <-- ДОБАВЬТЕ ЭТУ СТРОКУ
-                'status' => session('status'),
-            ]);
-        }
+        return Inertia::render('Tournaments/Index', [
+            'tournaments' => $tournaments,
+            'federations' => $federations,
+            'status' => session('status'),
+        ]);
+    }
 
     /**
      * Форма создания турнира
@@ -66,13 +70,64 @@ class TournamentController extends Controller
     /**
      * Просмотр конкретного турнира
      */
-    public function show(Tournament $tournament)
+    public function show(Request $request, Tournament $tournament)
     {
-        $tournament->load(['federation', 'seasons']);
+        $tournament->load([
+            'federation',
+            'seasons' => fn ($query) => $query->orderByDesc('start_date'),
+        ]);
+
+        $seasons = $tournament->seasons;
+
+        // Текущий сезон: явный флаг is_current, затем активный по датам,
+        // иначе последний по дате начала
+        $currentSeason = $seasons->firstWhere('is_current', true)
+            ?? $seasons->first(fn ($season) => $season->start_date && $season->end_date && $season->isCurrent())
+            ?? $seasons->first();
+
+        // Выбранный сезон из ?season=, по умолчанию текущий
+        $selectedSeason = null;
+        if ($request->filled('season')) {
+            $selectedSeason = $seasons->firstWhere('id', (int) $request->query('season'));
+        }
+        $selectedSeason = $selectedSeason ?? $currentSeason;
+
+        // Матчи выбранного сезона, сгруппированные по турам
+        $rounds = collect();
+        if ($selectedSeason) {
+            $selectedSeason->load([
+                'stages.rounds' => function ($query) {
+                    $query->with(['games.homeTeam', 'games.awayTeam'])->orderBy('order');
+                },
+            ]);
+
+            $rounds = $selectedSeason->stages
+                ->flatMap(fn ($stage) => $stage->rounds)
+                ->map(fn (Round $round) => [
+                    'id' => $round->id,
+                    'name' => $round->name,
+                    'games' => $round->games->map(fn (Game $game) => [
+                        ...$game->toArray(),
+                        // Время форматируем на сервере в таймзоне приложения
+                        'time' => $game->start_time?->format('H:i'),
+                    ])->values(),
+                ])
+                ->values();
+        }
 
         return Inertia::render('Tournaments/Show', [
             'tournament' => $tournament,
-            'seasonsCount' => $tournament->seasons()->count(),
+            'seasons' => $seasons->map(fn ($season) => [
+                'id' => $season->id,
+                'name' => $season->name,
+                'is_current' => $currentSeason && $season->id === $currentSeason->id,
+            ])->values(),
+            'selectedSeason' => $selectedSeason ? [
+                'id' => $selectedSeason->id,
+                'name' => $selectedSeason->name,
+                'rounds' => $rounds,
+            ] : null,
+            'seasonsCount' => $seasons->count(),
             'status' => session('status'),
         ]);
     }
