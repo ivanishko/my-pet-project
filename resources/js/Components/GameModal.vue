@@ -14,7 +14,8 @@
                     <select
                         id="home_team_id"
                         v-model="form.home_team_id"
-                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100"
+                        :disabled="isEdit"
                         required
                     >
                         <option value="">Выберите команду</option>
@@ -27,6 +28,9 @@
                             {{ team.name }}
                         </option>
                     </select>
+                    <p v-if="isEdit" class="text-xs text-gray-400 mt-1">
+                        Команды матча менять нельзя
+                    </p>
                     <div v-if="errors.home_team_id" class="text-red-500 text-sm mt-1">
                         {{ errors.home_team_id }}
                     </div>
@@ -40,7 +44,8 @@
                     <select
                         id="away_team_id"
                         v-model="form.away_team_id"
-                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100"
+                        :disabled="isEdit"
                         required
                     >
                         <option value="">Выберите команду</option>

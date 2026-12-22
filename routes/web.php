@@ -119,12 +119,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/stages/{stage}/rounds', [RoundController::class, 'index'])->name('stages.rounds.index');
     Route::post('/rounds', [RoundController::class, 'store'])->name('rounds.store');
     Route::post('/rounds/{round}/games', [RoundController::class, 'addGame'])->name('rounds.games.store');
-    Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
     Route::delete('/rounds/{round}', [RoundController::class, 'destroy'])->name('rounds.destroy');
 
     // ===== УПРАВЛЕНИЕ ИГРАМИ =====
-    Route::put('/games/{game}', [GameController::class, 'update'])->name('games.update');
-    Route::put('/rounds/{round}/games', [GameController::class, 'updateMultiple'])->name('rounds.games.update');
+    // Редактирование туров и матчей — только администратор
+    Route::middleware('admin')->group(function () {
+        Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
+        Route::put('/games/{game}', [GameController::class, 'update'])->name('games.update');
+        Route::put('/rounds/{round}/games', [GameController::class, 'updateMultiple'])->name('rounds.games.update');
+    });
 
 
     Route::post('/seasons/schedule', [ScheduleController::class, 'store'])->name('seasons.schedule.store');

@@ -116,6 +116,13 @@
                                             {{ round.games?.length || 0 }} матчей
                                         </span>
                                         <button
+                                            v-if="isAdmin"
+                                            @click="openEditRoundModal(round)"
+                                            class="text-blue-500 hover:text-blue-700 text-sm"
+                                        >
+                                            Редактировать
+                                        </button>
+                                        <button
                                             v-if="round.games && round.games.length === 0 && $page.props.auth.user"
                                             @click="confirmDeleteRound(round.id)"
                                             class="text-red-500 hover:text-red-700 text-sm"
@@ -152,6 +159,13 @@
                                             <div v-else class="text-gray-400 text-sm">
                                                 - : -
                                             </div>
+                                            <button
+                                                v-if="isAdmin"
+                                                @click="openEditGameModal(round, game)"
+                                                class="text-blue-500 hover:text-blue-700 text-sm"
+                                            >
+                                                Редактировать
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -375,14 +389,42 @@
             <p>Вы действительно хотите удалить тур <strong>"{{ roundToDelete?.name }}"</strong>?</p>
             <p class="text-gray-500 text-sm mt-2">Это действие нельзя отменить.</p>
         </ConfirmationModal>
+
+        <!-- Модальное окно редактирования тура (только администратор) -->
+        <RoundModal
+            :show="showEditRoundModal"
+            :stage-id="editingRound?.stage_id || 0"
+            :is-edit="true"
+            :round="editingRound"
+            @save="handleRoundUpdate"
+            @close="showEditRoundModal = false"
+        />
+
+        <!-- Модальное окно редактирования матча (только администратор) -->
+        <GameModal
+            :show="showEditGameModal"
+            :round-id="editingGameRoundId || 0"
+            :game="editingGame"
+            :teams="season.teams || []"
+            :is-edit="true"
+            @save="handleGameUpdate"
+            @close="showEditGameModal = false"
+        />
     </GuestLayout>
 </template>
 
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
     import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-    import { Head, Link, router } from '@inertiajs/vue3';
+    import RoundModal from '@/Components/RoundModal.vue';
+    import GameModal from '@/Components/GameModal.vue';
+    import { Head, Link, router, usePage } from '@inertiajs/vue3';
     import { ref, computed } from 'vue';
+
+    const page = usePage();
+
+    // Редактирование туров и матчей доступно только администраторам
+    const isAdmin = computed(() => !!page.props.auth?.user?.is_admin);
 
     const props = defineProps({
         season: {
@@ -418,6 +460,13 @@
     // Состояние для удаления тура
     const showDeleteRoundConfirmation = ref(false);
     const roundToDelete = ref(null);
+
+    // Состояние для редактирования тура и матча (только администратор)
+    const showEditRoundModal = ref(false);
+    const editingRound = ref(null);
+    const showEditGameModal = ref(false);
+    const editingGame = ref(null);
+    const editingGameRoundId = ref(null);
 
     // Статусы сезона
     const seasonStatusLabels = {
@@ -595,6 +644,46 @@
             },
             onError: (errors) => {
                 alert('Ошибка при сохранении: ' + JSON.stringify(errors));
+            }
+        });
+    };
+
+    // Редактирование тура
+    const openEditRoundModal = (round) => {
+        editingRound.value = round;
+        showEditRoundModal.value = true;
+    };
+
+    const handleRoundUpdate = (data) => {
+        router.put(route('rounds.update', editingRound.value.id), data, {
+            onSuccess: () => {
+                showEditRoundModal.value = false;
+                editingRound.value = null;
+                router.reload();
+            },
+            onError: (errors) => {
+                alert('Ошибка при сохранении тура: ' + JSON.stringify(errors));
+            }
+        });
+    };
+
+    // Редактирование матча
+    const openEditGameModal = (round, game) => {
+        editingGameRoundId.value = round.id;
+        editingGame.value = game;
+        showEditGameModal.value = true;
+    };
+
+    const handleGameUpdate = (data) => {
+        router.put(route('games.update', editingGame.value.id), data, {
+            onSuccess: () => {
+                showEditGameModal.value = false;
+                editingGame.value = null;
+                editingGameRoundId.value = null;
+                router.reload();
+            },
+            onError: (errors) => {
+                alert('Ошибка при сохранении матча: ' + JSON.stringify(errors));
             }
         });
     };
