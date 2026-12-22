@@ -5,9 +5,28 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Round;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class GameController extends Controller
 {
+    /**
+     * Страница матча (публичный просмотр)
+     */
+    public function show(Game $game)
+    {
+        $game->load(['homeTeam', 'awayTeam', 'round.stage.season.tournament']);
+
+        return Inertia::render('Games/Show', [
+            'game' => [
+                ...$game->toArray(),
+                // Дата и время форматируем на сервере в таймзоне приложения:
+                // Laravel сериализует start_time в UTC
+                'date' => $game->start_time?->locale('ru')->isoFormat('D MMMM YYYY'),
+                'time' => $game->start_time?->format('H:i'),
+            ],
+        ]);
+    }
+
     /**
      * Обновление игры (счет, время, статус)
      */

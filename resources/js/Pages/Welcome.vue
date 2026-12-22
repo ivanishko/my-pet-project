@@ -19,47 +19,58 @@
                             </span>
                         </div>
 
-                        <div v-if="todayGames.length > 0">
+                        <div v-if="gamesByTournament.length > 0">
                             <div
-                                v-for="game in todayGames"
-                                :key="game.id"
-                                class="border-b border-gray-100 last:border-0 py-3 hover:bg-gray-50 transition"
+                                v-for="group in gamesByTournament"
+                                :key="group.tournament"
+                                class="mb-6 last:mb-0"
                             >
-                                <div class="flex justify-between items-center">
-                                    <div class="flex items-center space-x-4">
-                                        <!-- Время (отформатировано на сервере в таймзоне приложения) -->
-                                        <div class="text-sm font-medium text-gray-600 min-w-[80px]">
-                                            {{ game.time || '--:--' }}
+                                <!-- Название турнира -->
+                                <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                                    {{ group.tournament }}
+                                </h3>
+
+                                <!-- Матчи турнира -->
+                                <div class="divide-y divide-gray-100">
+                                    <Link
+                                        v-for="game in group.games"
+                                        :key="game.id"
+                                        :href="route('games.show', game.id)"
+                                        class="block px-4 py-3 transition hover:bg-gray-50"
+                                    >
+                                        <div class="flex items-center gap-4">
+                                            <!-- Время -->
+                                            <div class="w-12 shrink-0 text-sm font-medium text-gray-600">
+                                                {{ game.time || '--:--' }}
+                                            </div>
+
+                                            <!-- Команды -->
+                                            <div class="min-w-0 flex-1 space-y-0.5">
+                                                <div class="truncate font-medium text-gray-900">
+                                                    {{ game.home_team?.name || '?' }}
+                                                </div>
+                                                <div class="truncate font-medium text-gray-900">
+                                                    {{ game.away_team?.name || '?' }}
+                                                </div>
+                                            </div>
+
+                                            <!-- Счёт: до старта дефисы, в процессе красный, завершён чёрный -->
+                                            <div
+                                                class="shrink-0 text-lg font-bold tabular-nums"
+                                                :class="scoreClass(game)"
+                                            >
+                                                {{ scoreText(game) }}
+                                            </div>
                                         </div>
 
-                                        <!-- Команды -->
-                                        <div class="flex items-center space-x-3">
-                                            <span class="font-medium">{{ game.home_team?.name || '?' }}</span>
-                                            <span class="text-gray-400 text-sm">vs</span>
-                                            <span class="font-medium">{{ game.away_team?.name || '?' }}</span>
-                                        </div>
-
-                                        <!-- Место -->
-                                        <span v-if="game.venue" class="text-sm text-gray-400">
-                                            {{ game.venue }}
-                                        </span>
-                                    </div>
-
-                                    <!-- Счет или статус -->
-                                    <div class="flex items-center space-x-3">
-                                        <div v-if="game.home_score !== null && game.away_score !== null" class="font-bold text-lg">
-                                            {{ game.home_score }} - {{ game.away_score }}
-                                        </div>
-                                        <span v-else class="text-sm" :class="statusClass(game)">
-                                            {{ statusLabel(game) }}
-                                        </span>
-                                        <span
-                                            v-if="game.round?.stage?.season?.tournament"
-                                            class="text-xs text-gray-400"
+                                        <!-- Тур -->
+                                        <div
+                                            v-if="game.round?.name"
+                                            class="mt-1 pl-16 text-xs text-gray-400 truncate"
                                         >
-                                            {{ game.round.stage.season.tournament.name }}
-                                        </span>
-                                    </div>
+                                            {{ game.round.name }}
+                                        </div>
+                                    </Link>
                                 </div>
                             </div>
                         </div>
@@ -98,7 +109,7 @@
     import { Link } from '@inertiajs/vue3';
 
     defineProps({
-        todayGames: {
+        gamesByTournament: {
             type: Array,
             default: () => [],
         },
@@ -110,26 +121,20 @@
         canRegister: Boolean,
     });
 
-    // Статусы матчей (совпадают с Game::getStatuses() на бэкенде)
-    const statusLabels = {
-        scheduled: 'Не сыграна',
-        in_progress: 'В процессе',
-        completed: 'Завершена',
-        postponed: 'Перенесена',
-        cancelled: 'Отменена',
+    // Статус в карточке не показываем — вместо него счёт:
+    // до старта "- -", в процессе счёт красным, после завершения — чёрным
+    const scoreText = (game) => {
+        if (game.status === 'in_progress' || game.status === 'completed') {
+            return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
+        }
+
+        return '- -';
     };
 
-    const statusLabel = (game) => statusLabels[game.status] ?? 'Не сыграна';
+    const scoreClass = (game) => {
+        if (game.status === 'in_progress') return 'text-red-600';
+        if (game.status === 'completed') return 'text-black';
 
-    const statusClass = (game) => {
-        const classes = {
-            scheduled: 'text-gray-400',
-            in_progress: 'text-green-600 font-medium',
-            completed: 'text-gray-400',
-            postponed: 'text-amber-600 font-medium',
-            cancelled: 'text-red-600 font-medium',
-        };
-
-        return classes[game.status] ?? 'text-gray-400';
+        return 'text-gray-300';
     };
 </script>

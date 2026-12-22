@@ -32,6 +32,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
 
+// ===== ИГРЫ (публичный просмотр) =====
+Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
+
 // ===== ФЕДЕРАЦИИ (публичный просмотр) =====
 Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');
 Route::get('/federations/{federation}', [FederationController::class, 'show'])->name('federations.show');
