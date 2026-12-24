@@ -133,6 +133,7 @@
                         <option value="completed">Завершена</option>
                         <option value="postponed">Перенесена</option>
                         <option value="cancelled">Отменена</option>
+                        <option value="technical_defeat">Тех. поражение</option>
                     </select>
                 </div>
 

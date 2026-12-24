@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TournamentSeason;
 use App\Models\Tournament;
+use App\Services\StandingsCalculator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -147,6 +148,19 @@ class TournamentSeasonController extends Controller
         'status' => session('status'),
     ]);
 }
+
+    /**
+     * Турнирная таблица сезона (публичный просмотр)
+     */
+    public function standings(TournamentSeason $season, StandingsCalculator $standingsCalculator)
+    {
+        $season->load('tournament');
+
+        return Inertia::render('Seasons/Standings', [
+            'season' => $season,
+            'standings' => $standingsCalculator->forSeason($season),
+        ]);
+    }
 
     /**
      * Редактирование сезона

@@ -76,6 +76,32 @@ class GameController extends Controller
     }
 
     /**
+     * Страница редактирования матча (только администратор)
+     */
+    public function edit(Game $game)
+    {
+        $game->load(['homeTeam', 'awayTeam', 'round.stage.season.tournament']);
+
+        // Страница, откуда пришли на редактирование (для возврата после сохранения)
+        $editUrl = route('games.edit', $game);
+        $previous = url()->previous();
+        $baseUrl = rtrim(url('/'), '/').'/';
+
+        $returnTo = $previous
+            && $previous !== $editUrl
+            && str_starts_with($previous, $baseUrl)
+            && ! str_starts_with($previous, $editUrl.'?')
+                ? $previous
+                : route('games.show', $game);
+
+        return Inertia::render('Games/Edit', [
+            'game' => $game,
+            'returnTo' => $returnTo,
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
      * Обновление игры (счет, время, статус)
      */
     public function update(Request $request, Game $game)
@@ -85,7 +111,7 @@ class GameController extends Controller
             'away_score' => 'nullable|integer|min:0',
             'start_time' => 'nullable|date',
             'venue' => 'nullable|string|max:255',
-            'status' => 'required|in:scheduled,in_progress,completed,postponed,cancelled',
+            'status' => 'required|in:scheduled,in_progress,completed,postponed,cancelled,technical_defeat',
         ]);
 
         if ($validated['status'] === 'completed' &&
@@ -94,6 +120,17 @@ class GameController extends Controller
         }
 
         $game->update($validated);
+
+        // Возврат на страницу, с которой пришли на редактирование
+        // (из модалок этапа/сезона return_to не приходит — там обычный back)
+        $returnTo = $request->input('return_to');
+        $baseUrl = rtrim(url('/'), '/').'/';
+
+        if (is_string($returnTo) && str_starts_with($returnTo, $baseUrl)) {
+            return redirect()
+                ->to($returnTo)
+                ->with('status', 'Игра успешно обновлена');
+        }
 
         return redirect()
             ->back()
@@ -112,7 +149,7 @@ class GameController extends Controller
             'games.*.away_score' => 'nullable|integer|min:0',
             'games.*.start_time' => 'nullable|date',
             'games.*.venue' => 'nullable|string|max:255',
-            'games.*.status' => 'required|in:scheduled,in_progress,completed,postponed,cancelled',
+            'games.*.status' => 'required|in:scheduled,in_progress,completed,postponed,cancelled,technical_defeat',
         ]);
 
         foreach ($validated['games'] as $gameData) {

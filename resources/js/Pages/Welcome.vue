@@ -58,7 +58,8 @@
                                                 class="shrink-0 text-lg font-bold tabular-nums"
                                                 :class="scoreClass(game)"
                                             >
-                                                {{ scoreText(game) }}
+                                                <div>{{ scoreTextHome(game) }}</div>
+                                                <div>{{ scoreTextGuest(game) }}</div>
                                             </div>
                                         </div>
 
@@ -141,16 +142,33 @@
     // Статус в карточке не показываем — вместо него счёт:
     // до старта "- -", в процессе счёт красным, после завершения — чёрным
     const scoreText = (game) => {
-        if (game.status === 'in_progress' || game.status === 'completed') {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
             return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
         }
 
         return '- -';
     };
 
+    const scoreTextHome = (game) => {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
+            return `${game.home_score ?? 0}`;
+        }
+
+        return '-';
+    };
+
+    const scoreTextGuest = (game) => {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
+            return `${game.away_score ?? 0}`;
+        }
+
+        return '-';
+    };
+
+
     const scoreClass = (game) => {
         if (game.status === 'in_progress') return 'text-red-600';
-        if (game.status === 'completed') return 'text-black';
+        if (['completed', 'technical_defeat'].includes(game.status)) return 'text-black';
 
         return 'text-gray-300';
     };

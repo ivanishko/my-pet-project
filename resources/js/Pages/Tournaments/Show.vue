@@ -77,21 +77,6 @@
                     </div>
                 </div>
 
-                <!-- Описание -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
-                    <div class="p-6 bg-white border-b border-gray-200">
-                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Описание</h3>
-                        <div class="prose max-w-none">
-                            <p v-if="tournament.description" class="text-gray-700 whitespace-pre-line">
-                                {{ tournament.description }}
-                            </p>
-                            <p v-else class="text-gray-400 italic">
-                                Описание отсутствует
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Матчи сезона -->
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
                     <div class="p-6 bg-white border-b border-gray-200">
@@ -99,20 +84,29 @@
                             <h3 class="text-lg font-semibold text-gray-900">
                                 Матчи сезона
                             </h3>
-                            <select
-                                v-if="seasons.length > 0"
-                                :value="selectedSeason?.id"
-                                @change="onSeasonChange"
-                                class="border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                            >
-                                <option
-                                    v-for="season in seasons"
-                                    :key="season.id"
-                                    :value="season.id"
+                            <div class="flex items-center gap-3">
+                                <Link
+                                    v-if="selectedSeason"
+                                    :href="route('seasons.standings', selectedSeason.id)"
+                                    class="text-sm text-blue-600 hover:underline"
                                 >
-                                    {{ season.name }}{{ season.is_current ? ' (текущий)' : '' }}
-                                </option>
-                            </select>
+                                    Турнирная таблица
+                                </Link>
+                                <select
+                                    v-if="seasons.length > 0"
+                                    :value="selectedSeason?.id"
+                                    @change="onSeasonChange"
+                                    class="border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                                >
+                                    <option
+                                        v-for="season in seasons"
+                                        :key="season.id"
+                                        :value="season.id"
+                                    >
+                                        {{ season.name }}{{ season.is_current ? ' (текущий)' : '' }}
+                                    </option>
+                                </select>
+                            </div>
                         </div>
 
                         <div v-if="selectedSeason && selectedSeason.rounds.length > 0">
@@ -122,8 +116,15 @@
                                 class="mb-6 last:mb-0"
                             >
                                 <!-- Название тура -->
-                                <h4 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
-                                    {{ round.name }}
+                                <h4 class="mb-2 flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                                    <span>{{ round.name }}</span>
+                                    <Link
+                                        v-if="$page.props.auth.user?.is_admin"
+                                        :href="route('rounds.edit', { round: round.id, return_to: route('tournaments.show', { tournament: tournament.id, season: selectedSeason.id }) })"
+                                        class="text-xs font-normal normal-case tracking-normal text-blue-500 hover:text-blue-700"
+                                    >
+                                        Редактировать
+                                    </Link>
                                 </h4>
 
                                 <div class="divide-y divide-gray-100">
@@ -256,6 +257,21 @@
                     </div>
                 </div>
 
+                <!-- Описание -->
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                    <div class="p-6 bg-white border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Описание</h3>
+                        <div class="prose max-w-none">
+                            <p v-if="tournament.description" class="text-gray-700 whitespace-pre-line">
+                                {{ tournament.description }}
+                            </p>
+                            <p v-else class="text-gray-400 italic">
+                                Описание отсутствует
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Кнопки управления внизу -->
                 <div v-if="$page.props.auth.user" class="mt-6 flex justify-end space-x-3">
                     <Link
@@ -356,7 +372,7 @@
 
     // Счёт: до старта дефисы, в процессе красный, завершён чёрный
     const scoreText = (game) => {
-        if (game.status === 'in_progress' || game.status === 'completed') {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
             return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
         }
 
@@ -365,7 +381,7 @@
 
     const scoreClass = (game) => {
         if (game.status === 'in_progress') return 'text-red-600';
-        if (game.status === 'completed') return 'text-black';
+        if (['completed', 'technical_defeat'].includes(game.status)) return 'text-black';
 
         return 'text-gray-300';
     };

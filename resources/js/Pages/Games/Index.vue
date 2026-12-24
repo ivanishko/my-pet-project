@@ -105,7 +105,7 @@
     });
 
     const scoreText = (game) => {
-        if (game.status === 'in_progress' || game.status === 'completed') {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
             return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
         }
 
@@ -114,7 +114,7 @@
 
     const scoreClass = (game) => {
         if (game.status === 'in_progress') return 'text-red-600';
-        if (game.status === 'completed') return 'text-black';
+        if (['completed', 'technical_defeat'].includes(game.status)) return 'text-black';
 
         return 'text-gray-300';
     };

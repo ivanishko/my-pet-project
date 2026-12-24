@@ -67,6 +67,7 @@ class Game extends Model
             'completed' => 'Завершена',
             'postponed' => 'Перенесена',
             'cancelled' => 'Отменена',
+            'technical_defeat' => 'Тех. поражение',
         ];
     }
 
