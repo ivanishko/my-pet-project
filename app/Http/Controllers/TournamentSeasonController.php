@@ -115,7 +115,13 @@ class TournamentSeasonController extends Controller
             ->map(function($round) {
                 return [
                     'id' => $round->id,
+                    'stage_id' => $round->stage_id,
                     'name' => $round->name,
+                    // Нужны для модалки редактирования тура
+                    'type' => $round->type,
+                    'description' => $round->description,
+                    'status' => $round->status,
+                    'order' => $round->order,
                     'games' => $round->games->map(function($game) {
                         return [
                             'id' => $game->id,

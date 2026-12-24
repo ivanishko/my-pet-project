@@ -32,6 +32,12 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
 
+// ===== ИГРЫ (публичный просмотр) =====
+Route::get('/games', [GameController::class, 'index'])->name('games.index');
+Route::get('/games/{game}', [GameController::class, 'show'])->name('games.show');
+Route::get('/live', [GameController::class, 'live'])->name('live');
+Route::get('/favorites', [GameController::class, 'favorites'])->name('favorites');
+
 // ===== ФЕДЕРАЦИИ (публичный просмотр) =====
 Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');
 Route::get('/federations/{federation}', [FederationController::class, 'show'])->name('federations.show');
@@ -116,12 +122,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/stages/{stage}/rounds', [RoundController::class, 'index'])->name('stages.rounds.index');
     Route::post('/rounds', [RoundController::class, 'store'])->name('rounds.store');
     Route::post('/rounds/{round}/games', [RoundController::class, 'addGame'])->name('rounds.games.store');
-    Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
     Route::delete('/rounds/{round}', [RoundController::class, 'destroy'])->name('rounds.destroy');
 
     // ===== УПРАВЛЕНИЕ ИГРАМИ =====
-    Route::put('/games/{game}', [GameController::class, 'update'])->name('games.update');
-    Route::put('/rounds/{round}/games', [GameController::class, 'updateMultiple'])->name('rounds.games.update');
+    // Редактирование туров и матчей — только администратор
+    Route::middleware('admin')->group(function () {
+        Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
+        Route::put('/games/{game}', [GameController::class, 'update'])->name('games.update');
+        Route::put('/rounds/{round}/games', [GameController::class, 'updateMultiple'])->name('rounds.games.update');
+    });
 
 
     Route::post('/seasons/schedule', [ScheduleController::class, 'store'])->name('seasons.schedule.store');

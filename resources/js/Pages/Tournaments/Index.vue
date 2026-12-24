@@ -45,7 +45,6 @@
                                     </p>
                                     <div class="text-sm text-gray-500 space-y-1">
                                         <div>Место: {{ tournament.location }}</div>
-                                        <div>Федерация: {{ tournament.federation?.name || 'Без федерации' }}</div>
                                         <div>
                                             <span :class="statusClasses[tournament.status]" class="px-2 py-1 rounded text-xs">
                                                 {{ statusLabels[tournament.status] }}
@@ -59,12 +58,6 @@
                                         >
                                             Редактировать
                                         </Link>
-                                        <button
-                                            @click="confirmDelete(tournament)"
-                                            class="text-red-500 hover:text-red-700"
-                                        >
-                                            Удалить
-                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -85,15 +78,6 @@
             @save="handleSave"
             @close="closeModal"
         />
-
-        <!-- Модальное окно подтверждения удаления -->
-        <ConfirmationModal
-            :show="showDeleteConfirmation"
-            @confirmed="deleteTournament"
-            @close="closeDeleteConfirmation"
-        >
-            Вы действительно хотите удалить турнир "{{ tournamentToDelete?.name }}"?
-        </ConfirmationModal>
     </GuestLayout>
 </template>
 
@@ -101,7 +85,6 @@
     import GuestLayout from '@/Layouts/GuestLayout.vue';
     import { Head, Link, router } from '@inertiajs/vue3';
     import TournamentModal from '@/Components/TournamentModal.vue';
-    import ConfirmationModal from '@/Components/ConfirmationModal.vue';
     import { ref } from 'vue';
 
     const props = defineProps({
@@ -120,8 +103,6 @@
     });
 
     const showModal = ref(false);
-    const showDeleteConfirmation = ref(false);
-    const tournamentToDelete = ref(null);
 
     const statusLabels = {
         active: 'Активный',
@@ -154,24 +135,5 @@
 
     const closeModal = () => {
         showModal.value = false;
-    };
-
-    const confirmDelete = (tournament) => {
-        tournamentToDelete.value = tournament;
-        showDeleteConfirmation.value = true;
-    };
-
-    const deleteTournament = () => {
-        router.delete(route('tournaments.destroy', tournamentToDelete.value.id), {
-            onSuccess: () => {
-                showDeleteConfirmation.value = false;
-                tournamentToDelete.value = null;
-            }
-        });
-    };
-
-    const closeDeleteConfirmation = () => {
-        showDeleteConfirmation.value = false;
-        tournamentToDelete.value = null;
     };
 </script>

@@ -123,6 +123,7 @@
                                     </div>
                                     <div v-if="$page.props.auth.user" class="flex space-x-2 ml-4">
                                         <button
+                                            v-if="isAdmin"
                                             @click="openEditRoundModal(round)"
                                             class="text-blue-500 hover:text-blue-700 text-sm"
                                         >
@@ -174,7 +175,7 @@
                                                 {{ gameStatusLabels[game.status] }}
                                             </span>
                                             <button
-                                                v-if="$page.props.auth.user"
+                                                v-if="isAdmin"
                                                 @click="openEditGameModal(game)"
                                                 class="text-blue-500 hover:text-blue-700 text-sm"
                                             >
@@ -272,11 +273,16 @@
 
 <script setup>
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-    import { Head, Link, router } from '@inertiajs/vue3';
+    import { Head, Link, router, usePage } from '@inertiajs/vue3';
     import RoundModal from '@/Components/RoundModal.vue';
     import GameModal from '@/Components/GameModal.vue';
     import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-    import { ref } from 'vue';
+    import { ref, computed } from 'vue';
+
+    const page = usePage();
+
+    // Редактирование туров и матчей доступно только администраторам
+    const isAdmin = computed(() => !!page.props.auth?.user?.is_admin);
 
     const props = defineProps({
         stage: {

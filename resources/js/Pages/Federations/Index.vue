@@ -72,12 +72,6 @@
                                             >
                                                 Редактировать
                                             </button>
-                                            <button
-                                                @click="confirmDelete(federation)"
-                                                class="text-red-500 hover:text-red-700"
-                                            >
-                                                Удалить
-                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -100,15 +94,6 @@
             @save="handleSave"
             @close="closeModal"
         />
-
-        <!-- Модальное окно подтверждения удаления -->
-        <ConfirmationModal
-            :show="showDeleteConfirmation"
-            @confirmed="deleteFederation"
-            @close="closeDeleteConfirmation"
-        >
-            Вы действительно хотите удалить федерацию "{{ federationToDelete?.name }}"?
-        </ConfirmationModal>
     </AuthenticatedLayout>
 </template>
 
@@ -116,7 +101,6 @@
     import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
     import { Head, Link, router } from '@inertiajs/vue3';
     import FederationModal from '@/Components/FederationModal.vue';
-    import ConfirmationModal from '@/Components/ConfirmationModal.vue';
     import { ref } from 'vue';
 
     const props = defineProps({
@@ -131,10 +115,8 @@
     });
 
     const showModal = ref(false);
-    const showDeleteConfirmation = ref(false);
     const currentFederation = ref(null);
     const isEditMode = ref(false);
-    const federationToDelete = ref(null);
 
     const truncateText = (text, length) => {
         if (!text) return '';
@@ -180,24 +162,5 @@
         showModal.value = false;
         currentFederation.value = null;
         isEditMode.value = false;
-    };
-
-    const confirmDelete = (federation) => {
-        federationToDelete.value = federation;
-        showDeleteConfirmation.value = true;
-    };
-
-    const deleteFederation = () => {
-        router.delete(route('federations.destroy', federationToDelete.value.id), {
-            onSuccess: () => {
-                showDeleteConfirmation.value = false;
-                federationToDelete.value = null;
-            }
-        });
-    };
-
-    const closeDeleteConfirmation = () => {
-        showDeleteConfirmation.value = false;
-        federationToDelete.value = null;
     };
 </script>

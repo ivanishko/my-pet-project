@@ -92,6 +92,92 @@
                     </div>
                 </div>
 
+                <!-- Матчи сезона -->
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                    <div class="p-6 bg-white border-b border-gray-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">
+                                Матчи сезона
+                            </h3>
+                            <select
+                                v-if="seasons.length > 0"
+                                :value="selectedSeason?.id"
+                                @change="onSeasonChange"
+                                class="border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                            >
+                                <option
+                                    v-for="season in seasons"
+                                    :key="season.id"
+                                    :value="season.id"
+                                >
+                                    {{ season.name }}{{ season.is_current ? ' (текущий)' : '' }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="selectedSeason && selectedSeason.rounds.length > 0">
+                            <div
+                                v-for="round in selectedSeason.rounds"
+                                :key="round.id"
+                                class="mb-6 last:mb-0"
+                            >
+                                <!-- Название тура -->
+                                <h4 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                                    {{ round.name }}
+                                </h4>
+
+                                <div class="divide-y divide-gray-100">
+                                    <Link
+                                        v-for="game in round.games"
+                                        :key="game.id"
+                                        :href="route('games.show', game.id)"
+                                        class="block px-4 py-3 transition hover:bg-gray-50"
+                                    >
+                                        <div class="flex items-center gap-4">
+                                            <!-- Время -->
+                                            <div class="w-12 shrink-0 text-sm font-medium text-gray-600">
+                                                {{ game.time || '--:--' }}
+                                            </div>
+
+                                            <!-- Команды -->
+                                            <div class="min-w-0 flex-1 space-y-0.5">
+                                                <div class="truncate font-medium text-gray-900">
+                                                    {{ game.home_team?.name || '?' }}
+                                                </div>
+                                                <div class="truncate font-medium text-gray-900">
+                                                    {{ game.away_team?.name || '?' }}
+                                                </div>
+                                            </div>
+
+                                            <!-- Счёт: до старта дефисы, в процессе красный, завершён чёрный -->
+                                            <div
+                                                class="shrink-0 text-lg font-bold tabular-nums"
+                                                :class="scoreClass(game)"
+                                            >
+                                                {{ scoreText(game) }}
+                                            </div>
+                                        </div>
+
+                                        <!-- Место -->
+                                        <div
+                                            v-if="game.venue"
+                                            class="mt-1 pl-16 text-xs text-gray-400 truncate"
+                                        >
+                                            {{ game.venue }}
+                                        </div>
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else class="text-center py-8">
+                            <p class="text-gray-500">
+                                {{ seasons.length > 0 ? 'В выбранном сезоне матчей нет' : 'Сезонов и матчей пока нет' }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Сезоны -->
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="p-6 bg-white border-b border-gray-200">
@@ -230,13 +316,21 @@
     import GuestLayout from '@/Layouts/GuestLayout.vue';
     import { Head, Link, router } from '@inertiajs/vue3';
     import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-    import SeasonModal from '@/Components/SeasonModal.vue'; // <-- ДОБАВЬТЕ ЭТУ СТРОКУ
+    import SeasonModal from '@/Components/SeasonModal.vue';
     import { ref } from 'vue';
 
     const props = defineProps({
         tournament: {
             type: Object,
             required: true
+        },
+        seasons: {
+            type: Array,
+            default: () => []
+        },
+        selectedSeason: {
+            type: Object,
+            default: null
         },
         seasonsCount: {
             type: Number,
@@ -251,6 +345,30 @@
     const showDeleteConfirmation = ref(false);
     const showDeleteSeasonConfirmation = ref(false);
     const seasonToDelete = ref(null);
+
+    // Выбор сезона для просмотра матчей
+    const onSeasonChange = (event) => {
+        router.visit(route('tournaments.show', {
+            tournament: props.tournament.id,
+            season: event.target.value,
+        }));
+    };
+
+    // Счёт: до старта дефисы, в процессе красный, завершён чёрный
+    const scoreText = (game) => {
+        if (game.status === 'in_progress' || game.status === 'completed') {
+            return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
+        }
+
+        return '- -';
+    };
+
+    const scoreClass = (game) => {
+        if (game.status === 'in_progress') return 'text-red-600';
+        if (game.status === 'completed') return 'text-black';
+
+        return 'text-gray-300';
+    };
 
     // Статусы турниров
     const statusLabels = {

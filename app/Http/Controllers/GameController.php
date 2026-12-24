@@ -5,9 +5,76 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Round;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class GameController extends Controller
 {
+    /**
+     * Страница матча (публичный просмотр)
+     */
+    public function show(Game $game)
+    {
+        $game->load(['homeTeam', 'awayTeam', 'round.stage.season.tournament']);
+
+        return Inertia::render('Games/Show', [
+            'game' => [
+                ...$game->toArray(),
+                // Дата и время форматируем на сервере в таймзоне приложения:
+                // Laravel сериализует start_time в UTC
+                'date' => $game->start_time?->locale('ru')->isoFormat('D MMMM YYYY'),
+                'time' => $game->start_time?->format('H:i'),
+            ],
+        ]);
+    }
+
+    /**
+     * Все игры (публичный список)
+     */
+    public function index()
+    {
+        $games = Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
+            ->orderByDesc('start_time')
+            ->get()
+            ->map(fn (Game $game) => [
+                ...$game->toArray(),
+                // Время и дату форматируем на сервере в таймзоне приложения
+                'time' => $game->start_time?->format('H:i'),
+                'date' => $game->start_time?->locale('ru')->isoFormat('D MMMM YYYY'),
+            ]);
+
+        return Inertia::render('Games/Index', [
+            'games' => $games,
+        ]);
+    }
+
+    /**
+     * Избранное — заглушка, появится позже
+     */
+    public function favorites()
+    {
+        return Inertia::render('Games/Favorites');
+    }
+
+    /**
+     * Текущие (идущие прямо сейчас) матчи для раздела Live
+     */
+    public function live()
+    {
+        $liveGames = Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
+            ->where('status', 'in_progress')
+            ->orderByDesc('start_time')
+            ->get()
+            ->map(fn (Game $game) => [
+                ...$game->toArray(),
+                // Время форматируем на сервере в таймзоне приложения
+                'time' => $game->start_time?->format('H:i'),
+            ]);
+
+        return Inertia::render('Games/Live', [
+            'liveGames' => $liveGames,
+        ]);
+    }
+
     /**
      * Обновление игры (счет, время, статус)
      */
