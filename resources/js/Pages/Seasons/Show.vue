@@ -15,6 +15,12 @@
                 </div>
                 <div class="flex space-x-2">
                     <Link
+                        :href="route('seasons.standings', season.id)"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded text-sm"
+                    >
+                        Турнирная таблица
+                    </Link>
+                    <Link
                         v-if="$page.props.auth.user"
                         :href="route('seasons.teams.index', season.id)"
                         class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded text-sm"
@@ -115,15 +121,15 @@
                                         <span class="text-sm text-gray-400">
                                             {{ round.games?.length || 0 }} матчей
                                         </span>
-                                        <button
+                                        <Link
                                             v-if="isAdmin"
-                                            @click="openEditRoundModal(round)"
+                                            :href="route('rounds.edit', { round: round.id, return_to: route('seasons.show', season.id) })"
                                             class="text-blue-500 hover:text-blue-700 text-sm"
                                         >
                                             Редактировать
-                                        </button>
+                                        </Link>
                                         <button
-                                            v-if="round.games && round.games.length === 0 && $page.props.auth.user"
+                                            v-if="!roundHasScoredGames(round) && $page.props.auth.user"
                                             @click="confirmDeleteRound(round.id)"
                                             class="text-red-500 hover:text-red-700 text-sm"
                                         >
@@ -390,16 +396,6 @@
             <p class="text-gray-500 text-sm mt-2">Это действие нельзя отменить.</p>
         </ConfirmationModal>
 
-        <!-- Модальное окно редактирования тура (только администратор) -->
-        <RoundModal
-            :show="showEditRoundModal"
-            :stage-id="editingRound?.stage_id || 0"
-            :is-edit="true"
-            :round="editingRound"
-            @save="handleRoundUpdate"
-            @close="showEditRoundModal = false"
-        />
-
         <!-- Модальное окно редактирования матча (только администратор) -->
         <GameModal
             :show="showEditGameModal"
@@ -416,7 +412,6 @@
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
     import ConfirmationModal from '@/Components/ConfirmationModal.vue';
-    import RoundModal from '@/Components/RoundModal.vue';
     import GameModal from '@/Components/GameModal.vue';
     import { Head, Link, router, usePage } from '@inertiajs/vue3';
     import { ref, computed } from 'vue';
@@ -461,9 +456,7 @@
     const showDeleteRoundConfirmation = ref(false);
     const roundToDelete = ref(null);
 
-    // Состояние для редактирования тура и матча (только администратор)
-    const showEditRoundModal = ref(false);
-    const editingRound = ref(null);
+    // Состояние для редактирования матча (только администратор)
     const showEditGameModal = ref(false);
     const editingGame = ref(null);
     const editingGameRoundId = ref(null);
@@ -648,25 +641,6 @@
         });
     };
 
-    // Редактирование тура
-    const openEditRoundModal = (round) => {
-        editingRound.value = round;
-        showEditRoundModal.value = true;
-    };
-
-    const handleRoundUpdate = (data) => {
-        router.put(route('rounds.update', editingRound.value.id), data, {
-            onSuccess: () => {
-                showEditRoundModal.value = false;
-                editingRound.value = null;
-                router.reload();
-            },
-            onError: (errors) => {
-                alert('Ошибка при сохранении тура: ' + JSON.stringify(errors));
-            }
-        });
-    };
-
     // Редактирование матча
     const openEditGameModal = (round, game) => {
         editingGameRoundId.value = round.id;
@@ -688,11 +662,16 @@
         });
     };
 
+    // Тур нельзя удалить, если в нём есть матчи с заполненным счётом
+    const roundHasScoredGames = (round) => (round.games || []).some(
+        (game) => game.home_score !== null || game.away_score !== null
+    );
+
     // Удаление тура
     const confirmDeleteRound = (roundId) => {
         const round = props.existingRounds.find(r => r.id === roundId);
-        if (round.games && round.games.length > 0) {
-            alert('Невозможно удалить тур, в котором уже есть матчи.');
+        if (roundHasScoredGames(round)) {
+            alert('Невозможно удалить тур, в котором есть матчи с заполненным счётом.');
             return;
         }
         roundToDelete.value = round;
@@ -702,7 +681,10 @@
     const deleteRound = () => {
         if (!roundToDelete.value) return;
 
-        router.delete(route('rounds.destroy', roundToDelete.value.id), {
+        router.delete(route('rounds.destroy', {
+            round: roundToDelete.value.id,
+            return_to: route('seasons.show', props.season.id),
+        }), {
             onSuccess: () => {
                 showDeleteRoundConfirmation.value = false;
                 roundToDelete.value = null;

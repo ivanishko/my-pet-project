@@ -50,6 +50,7 @@ Route::get('/tournaments/{tournament}', [TournamentController::class, 'show'])->
 Route::get('/seasons', [TournamentSeasonController::class, 'index'])->name('seasons.index');
 Route::get('/seasons/all', [TournamentSeasonController::class, 'all'])->name('seasons.all'); // Все сезоны
 Route::get('/seasons/{season}', [TournamentSeasonController::class, 'show'])->name('seasons.show');
+Route::get('/seasons/{season}/standings', [TournamentSeasonController::class, 'standings'])->name('seasons.standings');
 
 // ===== КОМАНДЫ (публичный просмотр) =====
 Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
@@ -127,7 +128,9 @@ Route::middleware(['auth'])->group(function () {
     // ===== УПРАВЛЕНИЕ ИГРАМИ =====
     // Редактирование туров и матчей — только администратор
     Route::middleware('admin')->group(function () {
+        Route::get('/rounds/{round}/edit', [RoundController::class, 'edit'])->name('rounds.edit');
         Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
+        Route::get('/games/{game}/edit', [GameController::class, 'edit'])->name('games.edit');
         Route::put('/games/{game}', [GameController::class, 'update'])->name('games.update');
         Route::put('/rounds/{round}/games', [GameController::class, 'updateMultiple'])->name('rounds.games.update');
     });

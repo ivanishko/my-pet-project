@@ -4,18 +4,35 @@
 
         <div class="py-12">
             <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-                <Link
-                    :href="route('home')"
-                    class="inline-block mb-4 text-sm text-blue-600 hover:underline"
-                >
-                    ← На главную
-                </Link>
+                <div class="mb-4 flex items-center justify-between">
+                    <Link
+                        :href="route('home')"
+                        class="text-sm text-blue-600 hover:underline"
+                    >
+                        ← На главную
+                    </Link>
+                    <Link
+                        v-if="isAdmin"
+                        :href="route('games.edit', game.id)"
+                        class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded text-sm"
+                    >
+                        Редактировать
+                    </Link>
+                </div>
 
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="p-6">
-                        <!-- Турнир · тур · время — мелким шрифтом по центру, над счётом -->
+                        <!-- Турнир (ссылка) · тур · время — мелким шрифтом по центру, над счётом -->
                         <div class="mb-6 text-center text-xs text-gray-500">
-                            {{ metaLine }}
+                            <Link
+                                v-if="tournament"
+                                :href="route('tournaments.show', tournament.id)"
+                                class="text-blue-600 hover:underline"
+                            >
+                                {{ tournament.name }}
+                            </Link>
+                            <span v-if="tournament && metaLine"> · </span>
+                            <span v-if="metaLine">{{ metaLine }}</span>
                         </div>
 
                         <!-- Команды по бокам, счёт в середине -->
@@ -52,8 +69,13 @@
 
 <script setup>
     import { computed } from 'vue';
-    import { Head, Link } from '@inertiajs/vue3';
+    import { Head, Link, usePage } from '@inertiajs/vue3';
     import GuestLayout from '@/Layouts/GuestLayout.vue';
+
+    const page = usePage();
+
+    // Ссылка на редактирование матча доступна только администраторам
+    const isAdmin = computed(() => !!page.props.auth?.user?.is_admin);
 
     const props = defineProps({
         game: {
@@ -69,9 +91,10 @@
         return home && away ? `${home} — ${away}` : 'Матч';
     });
 
-    // Турнир · тур · время начала
+    const tournament = computed(() => props.game.round?.stage?.season?.tournament ?? null);
+
+    // Тур · время начала
     const metaLine = computed(() => [
-        props.game.round?.stage?.season?.tournament?.name,
         props.game.round?.name,
         props.game.time,
     ].filter(Boolean).join(' · '));
@@ -79,7 +102,7 @@
     // Та же логика, что на главной: до старта "- -",
     // в процессе — красный счёт, завершён — чёрный
     const scoreText = (game) => {
-        if (game.status === 'in_progress' || game.status === 'completed') {
+        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
             return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
         }
 
@@ -88,7 +111,7 @@
 
     const scoreClass = (game) => {
         if (game.status === 'in_progress') return 'text-red-600';
-        if (game.status === 'completed') return 'text-black';
+        if (['completed', 'technical_defeat'].includes(game.status)) return 'text-black';
 
         return 'text-gray-300';
     };

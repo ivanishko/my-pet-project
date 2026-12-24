@@ -122,13 +122,13 @@
                                         </p>
                                     </div>
                                     <div v-if="$page.props.auth.user" class="flex space-x-2 ml-4">
-                                        <button
+                                        <Link
                                             v-if="isAdmin"
-                                            @click="openEditRoundModal(round)"
+                                            :href="route('rounds.edit', { round: round.id, return_to: route('stages.show', stage.id) })"
                                             class="text-blue-500 hover:text-blue-700 text-sm"
                                         >
                                             Редактировать
-                                        </button>
+                                        </Link>
                                         <button
                                             @click="openAddGameModal(round)"
                                             class="text-green-500 hover:text-green-700 text-sm"
