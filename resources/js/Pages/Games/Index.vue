@@ -24,45 +24,52 @@
                                 </h3>
 
                                 <div class="divide-y divide-gray-100">
-                                    <Link
+                                    <div
                                         v-for="game in group.games"
                                         :key="game.id"
-                                        :href="route('games.show', game.id)"
-                                        class="block px-4 py-3 transition hover:bg-gray-50"
+                                        class="flex items-center gap-2 px-4 py-3 transition hover:bg-gray-50"
                                     >
-                                        <div class="flex items-center gap-4">
-                                            <!-- Время -->
-                                            <div class="w-12 shrink-0 text-sm font-medium text-gray-600">
-                                                {{ game.time || '--:--' }}
-                                            </div>
+                                        <!-- В избранное -->
+                                        <FavoriteButton :game-id="game.id" />
 
-                                            <!-- Команды -->
-                                            <div class="min-w-0 flex-1 space-y-0.5">
-                                                <div class="truncate font-medium text-gray-900">
-                                                    {{ game.home_team?.name || '?' }}
-                                                </div>
-                                                <div class="truncate font-medium text-gray-900">
-                                                    {{ game.away_team?.name || '?' }}
-                                                </div>
-                                            </div>
-
-                                            <!-- Счёт: до старта дефисы, в процессе красный, завершён чёрный -->
-                                            <div
-                                                class="shrink-0 text-lg font-bold tabular-nums"
-                                                :class="scoreClass(game)"
-                                            >
-                                                {{ scoreText(game) }}
-                                            </div>
-                                        </div>
-
-                                        <!-- Турнир и тур -->
-                                        <div
-                                            v-if="game.round?.stage?.season?.tournament"
-                                            class="mt-1 pl-16 text-xs text-gray-400 truncate"
+                                        <Link
+                                            :href="route('games.show', game.id)"
+                                            class="block min-w-0 flex-1"
                                         >
-                                            {{ [game.round.stage.season.tournament.name, game.round?.name].filter(Boolean).join(' · ') }}
-                                        </div>
-                                    </Link>
+                                            <div class="flex items-center gap-4">
+                                                <!-- Время -->
+                                                <div class="w-12 shrink-0 text-sm font-medium text-gray-600">
+                                                    {{ game.time || '--:--' }}
+                                                </div>
+
+                                                <!-- Команды -->
+                                                <div class="min-w-0 flex-1 space-y-0.5">
+                                                    <div class="truncate font-medium text-gray-900">
+                                                        {{ game.home_team?.name || '?' }}
+                                                    </div>
+                                                    <div class="truncate font-medium text-gray-900">
+                                                        {{ game.away_team?.name || '?' }}
+                                                    </div>
+                                                </div>
+
+                                                <!-- Счёт: до старта дефисы, в процессе красный, завершён чёрный -->
+                                                <div
+                                                    class="shrink-0 text-lg font-bold tabular-nums"
+                                                    :class="scoreClass(game)"
+                                                >
+                                                    {{ scoreText(game) }}
+                                                </div>
+                                            </div>
+
+                                            <!-- Турнир и тур -->
+                                            <div
+                                                v-if="game.round?.stage?.season?.tournament"
+                                                class="mt-1 pl-16 text-xs text-gray-400 truncate"
+                                            >
+                                                {{ [game.round.stage.season.tournament.name, game.round?.name].filter(Boolean).join(' · ') }}
+                                            </div>
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -80,6 +87,7 @@
 <script setup>
     import { computed } from 'vue';
     import GuestLayout from '@/Layouts/GuestLayout.vue';
+    import FavoriteButton from '@/Components/FavoriteButton.vue';
     import { Head, Link } from '@inertiajs/vue3';
 
     const props = defineProps({

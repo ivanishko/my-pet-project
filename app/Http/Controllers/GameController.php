@@ -32,7 +32,29 @@ class GameController extends Controller
      */
     public function index()
     {
-        $games = Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
+        return Inertia::render('Games/Index', [
+            'games' => $this->gamesForList(),
+        ]);
+    }
+
+    /**
+     * Избранное.
+     * Сами избранные матчи хранятся в LocalStorage браузера,
+     * поэтому отдаём список всех игр и фильтруем на клиенте по ID.
+     */
+    public function favorites()
+    {
+        return Inertia::render('Games/Favorites', [
+            'games' => $this->gamesForList(),
+        ]);
+    }
+
+    /**
+     * Список игр с отформатированными датой и временем
+     */
+    private function gamesForList()
+    {
+        return Game::with(['homeTeam', 'awayTeam', 'round.stage.season.tournament'])
             ->orderByDesc('start_time')
             ->get()
             ->map(fn (Game $game) => [
@@ -41,18 +63,6 @@ class GameController extends Controller
                 'time' => $game->start_time?->format('H:i'),
                 'date' => $game->start_time?->locale('ru')->isoFormat('D MMMM YYYY'),
             ]);
-
-        return Inertia::render('Games/Index', [
-            'games' => $games,
-        ]);
-    }
-
-    /**
-     * Избранное — заглушка, появится позже
-     */
-    public function favorites()
-    {
-        return Inertia::render('Games/Favorites');
     }
 
     /**
