@@ -63,13 +63,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- Тур -->
-                                        <div
-                                            v-if="game.round?.name"
-                                            class="mt-1 pl-16 text-xs text-gray-400 truncate"
-                                        >
-                                            {{ game.round.name }}
-                                        </div>
                                     </Link>
                                 </div>
                             </div>
