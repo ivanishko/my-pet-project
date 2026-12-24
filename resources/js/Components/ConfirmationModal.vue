@@ -11,7 +11,7 @@
 
             <div class="mt-6 flex justify-end">
                 <SecondaryButton @click="close" class="mr-2">
-                    Cancel
+                    <slot name="cancel-button">Cancel</slot>
                 </SecondaryButton>
                 <DangerButton @click="confirm">
                     <slot name="confirm-button">Confirm</slot>

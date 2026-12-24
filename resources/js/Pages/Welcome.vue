@@ -31,39 +31,11 @@
 
                                 <!-- Матчи турнира -->
                                 <div class="divide-y divide-gray-100">
-                                    <Link
+                                    <GameListItem
                                         v-for="game in group.games"
                                         :key="game.id"
-                                        :href="route('games.show', game.id)"
-                                        class="block px-4 py-3 transition hover:bg-gray-50"
-                                    >
-                                        <div class="flex items-center gap-4">
-                                            <!-- Время -->
-                                            <div class="w-12 shrink-0 text-sm font-medium text-gray-600">
-                                                {{ game.time || '--:--' }}
-                                            </div>
-
-                                            <!-- Команды -->
-                                            <div class="min-w-0 flex-1 space-y-0.5">
-                                                <div class="truncate font-medium text-gray-900">
-                                                    {{ game.home_team?.name || '?' }}
-                                                </div>
-                                                <div class="truncate font-medium text-gray-900">
-                                                    {{ game.away_team?.name || '?' }}
-                                                </div>
-                                            </div>
-
-                                            <!-- Счёт: до старта дефисы, в процессе красный, завершён чёрный -->
-                                            <div
-                                                class="shrink-0 text-lg font-bold tabular-nums"
-                                                :class="scoreClass(game)"
-                                            >
-                                                <div>{{ scoreTextHome(game) }}</div>
-                                                <div>{{ scoreTextGuest(game) }}</div>
-                                            </div>
-                                        </div>
-
-                                    </Link>
+                                        :game="game"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -101,6 +73,7 @@
 <script setup>
     import GuestLayout from '@/Layouts/GuestLayout.vue';
     import MatchCalendar from '@/Components/MatchCalendar.vue';
+    import GameListItem from '@/Components/GameListItem.vue';
     import { Link } from '@inertiajs/vue3';
 
     defineProps({
@@ -131,38 +104,4 @@
         canLogin: Boolean,
         canRegister: Boolean,
     });
-
-    // Статус в карточке не показываем — вместо него счёт:
-    // до старта "- -", в процессе счёт красным, после завершения — чёрным
-    const scoreText = (game) => {
-        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
-            return `${game.home_score ?? 0} - ${game.away_score ?? 0}`;
-        }
-
-        return '- -';
-    };
-
-    const scoreTextHome = (game) => {
-        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
-            return `${game.home_score ?? 0}`;
-        }
-
-        return '-';
-    };
-
-    const scoreTextGuest = (game) => {
-        if (['in_progress', 'completed', 'technical_defeat'].includes(game.status)) {
-            return `${game.away_score ?? 0}`;
-        }
-
-        return '-';
-    };
-
-
-    const scoreClass = (game) => {
-        if (game.status === 'in_progress') return 'text-red-600';
-        if (['completed', 'technical_defeat'].includes(game.status)) return 'text-black';
-
-        return 'text-gray-300';
-    };
 </script>
